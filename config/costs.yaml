@@ -1,0 +1,20 @@
+# Defaults de referência; nenhum valor é uma cotação de provider.
+schemaVersion: 1
+costControl:
+  currency: USD
+  maxBudgetMinor: 0
+  allowPaid: false
+  maxVariationsPerShot: 2
+  autoRegenerate: false
+  upscale: false
+  premiumQc: false
+  relight: false
+paidConfirmationRequired: true
+accounting:
+  representation: integer_minor_units
+  reserveBeforeDispatch: true
+  unknownPrice: block
+  unknownOutcome: keep_reservation_and_reconcile
+  automaticCurrencyConversion: false
+  automaticPaidRetry: false
+# Guiado/Semi-automático/Automático/Personalizado nunca dispensam confirmação paga.

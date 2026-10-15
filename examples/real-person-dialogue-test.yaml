@@ -1,0 +1,39 @@
+# Planejamento seguro de pessoa real com fala. Não inclui mídia, consentimento,
+# credenciais, provider ativo ou autorização de gasto.
+name: Teste Pessoa Real com Diálogo 8s
+active_director: codex
+client: 9D Studio
+objective: Preparar um plano falado com identidade, texto, voz, performance e lip sync aprovados separadamente.
+product: Teste técnico de preparação
+audience: Equipe interna
+duration: 8
+formats: ["16:9"]
+platforms: [Revisão interna]
+language: pt-BR
+dialogue: true
+voiceover: false
+characters: Uma pessoa adulta real, com consentimento e referências fornecidas pelo responsável.
+realImages: Adicionar referências autorizadas dentro da produção após a criação.
+realVideos: Adicionar referências autorizadas dentro da produção após a criação.
+visualIdentity: Cenário neutro e luz natural suave.
+references: Nenhuma referência é incluída neste fixture.
+musicReference: Sem trilha durante a validação de fala.
+style: Retrato cinematográfico naturalista
+productionMode: cinema
+approvals: { mode: guided, gates: [] }
+reviewer: { host: claude, mode: off, stages: [] }
+preparation:
+  gates: [identity, text, voice, performance, lip_sync]
+  require_identity_approval: true
+  speech_order: voice_first
+costControl:
+  currency: BRL
+  maxBudgetMinor: 0
+  allowPaid: false
+  maxVariationsPerShot: 1
+  autoRegenerate: false
+  upscale: false
+  premiumQc: false
+  relight: false
+deliverables: [MP4 H.264]
+demo: false

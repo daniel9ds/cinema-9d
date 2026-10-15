@@ -1,0 +1,31 @@
+schema_version: 1
+checks:
+  narrative: [coherence, purpose, timing]
+  continuity: [character_identity, wardrobe, props, location, lighting]
+  image:
+    [
+      framing,
+      depth,
+      perspective,
+      movement,
+      hands,
+      mouth,
+      expression,
+      physics,
+      flicker,
+      deformations,
+    ]
+  audio: [intelligibility, sync, clipping, timing, layers]
+  delivery: [resolution, aspect_ratio, frame_rate, duration, codec, compression]
+production_modes:
+  rapid: { label: Rápido, review: essential }
+  social: { label: Social, review: platform_and_safe_areas }
+  advertising: { label: Publicidade, review: brand_product_and_continuity }
+  cinema: { label: Cinema / Premium, review: full }
+  custom: { label: Personalizado, review: project_defined }
+# Metas devem ser escolhidas por entrega; nenhuma é atestada sem medição.
+optional_steps:
+  upscale: false
+  premium_qc: false
+  relight: false
+  automatic_regeneration: false

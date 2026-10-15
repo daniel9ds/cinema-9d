@@ -1,0 +1,39 @@
+{
+  "name": "cinema-9d",
+  "version": "1.0.1",
+  "private": true,
+  "description": "CINEMA 9D AI STUDIO — produção audiovisual local com diretor Codex, Claude ou manual",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "tsx src/cli.ts new",
+    "cinema": "tsx src/cli.ts",
+    "build": "tsc && node scripts/build-assets.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "demo": "tsx src/demo.ts",
+    "doctor": "tsx src/cli.ts doctor",
+    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"config/*.yaml\" \"templates/*\" package.json tsconfig.json",
+    "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"config/*.yaml\" \"templates/*\" package.json tsconfig.json",
+    "api:setup": "tsx src/api-environment.ts setup",
+    "api:status": "tsx src/api-environment.ts status",
+    "api:check": "tsx src/api-environment.ts check",
+    "blender:status": "tsx src/blender-cli.ts status",
+    "blender:render": "tsx src/blender-cli.ts render",
+    "security:check": "node scripts/security-check.mjs",
+    "blender:mcp:serve": "node scripts/blender-mcp.mjs serve",
+    "blender:mcp:check": "node scripts/blender-mcp.mjs check"
+  },
+  "dependencies": {
+    "yaml": "^2.8.1",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "prettier": "^3.9.9",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

@@ -1,0 +1,16 @@
+request:
+  input:
+    type: video
+    path: performance/PERSON_001/SHOT_001/reference_v001.mp4
+  audio: voice/PERSON_001/dialogue_v001.wav
+  language: pt-BR
+  person_id: PERSON_001
+  priority: quality
+result:
+  provider: external-reference
+  person_id: PERSON_001
+  output_take: shots/SHOT_001/lip_sync_v001.mp4
+  quality:
+    status: usable
+    notes:
+      - QC técnico considerou o sincronismo utilizável; a aprovação humana permanece separada.

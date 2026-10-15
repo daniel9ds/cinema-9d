@@ -1,0 +1,33 @@
+{
+  "shots": [
+    {
+      "id": "SHOT_001",
+      "duration": 8,
+      "prompt": "Plano médio de pessoa adulta real autorizada, preservando identidade e continuidade, com atuação facial e corporal dirigida, movimento de câmera mínimo e fala sincronizada ao áudio aprovado.",
+      "features": [
+        "human_performance",
+        "dialogue",
+        "lip_sync_critical",
+        "voice_clone_required",
+        "real_person_identity",
+        "realism_priority",
+        "facial_performance",
+        "complex_body_motion",
+        "character_consistency",
+        "reference_heavy"
+      ],
+      "description": "A pessoa olha para a lente, entrega a frase aprovada com pausa central e encerra com expressão confiante.",
+      "dialogue": "Seu projeto merece clareza. Vamos transformar a ideia em cena.",
+      "person_id": "PERSON_001",
+      "real_person_identity": true,
+      "voice_profile_id": "VOICE_PROFILE_001",
+      "performance_capture_required": true,
+      "performance": {
+        "directed": true,
+        "facial": true,
+        "body": true,
+        "capture": true
+      }
+    }
+  ]
+}

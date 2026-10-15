@@ -1,0 +1,177 @@
+version: 1
+catalog_verified_at: "2026-10-07"
+
+# The router evaluates every enabled model for every shot. Model identifiers
+# and observed schemas below came from read-only catalog inspection. Affinity
+# is routing policy, not a provider capability or quality guarantee. Validate
+# the live catalog, media roles, parameters and credits before every dispatch.
+providers:
+  higgsfield:
+    enabled: true
+    priority: 1
+    transport: mcp
+    models:
+      cinema_studio_3_0:
+        id: cinematic_studio_3_0
+        enabled: true
+        priority: 10
+        fallback: true
+        output_type: video
+        catalog_verified: true
+        prerequisites: [catalog_model_validation]
+        affinity:
+          cinematic_commercial: 7
+          product_macro: 7
+          camera_motion: 2
+          realism_priority: 2
+          reference_heavy: 1
+        routing_note: Lens and directed-camera language is prompt policy; the observed schema has no dedicated lens parameter.
+        catalog_observed:
+          media_roles: [image, start_image, end_image]
+          parameters: [resolution, genre, generate_audio]
+          audio_default: false
+        constraints:
+          duration_seconds: { min: 4, max: 15 }
+          aspect_ratios: [auto, "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+        use_for:
+          - cinematic_camera
+          - camera_control
+          - commercial
+          - controlled_lens
+          - product
+          - macro
+          - relight
+
+      seedance_2_0:
+        id: seedance_2_0
+        enabled: true
+        priority: 20
+        catalog_verified: true
+        prerequisites: [catalog_model_validation]
+        affinity:
+          complex_body_motion: 8
+          camera_motion: 7
+          reference_heavy: 5
+          character_consistency: 3
+          native_audio: 2
+          realism_priority: 2
+          speed_priority: 4
+        routing_note: Strong policy affinity for temporal body/action/camera motion; fast mode requires current resolution and parameter validation.
+        catalog_observed:
+          media_roles:
+            [
+              start_image,
+              end_image,
+              image_references,
+              video_references,
+              audio_references,
+            ]
+          parameters: [generate_audio, mode]
+          generate_audio_default: true
+          modes: [std, fast]
+          fast_mode_note: Observed as a fast mode limited to 480p/720p; consult current credits and revalidate before use.
+        constraints:
+          duration_seconds: { min: 4, max: 15 }
+          aspect_ratios: [auto, "16:9", "9:16", "4:3", "3:4", "1:1", "21:9"]
+        use_for:
+          - motion
+          - cinematic_scene
+          - complex_action
+          - complex_movement
+          - physics
+          - multi_subject
+
+      seedance_soul_continuity:
+        id: seedance_2_0
+        enabled: true
+        priority: 25
+        catalog_verified: true
+        requires_any: [character_consistency, real_person_identity]
+        reference_strategy: soul_id
+        prerequisites: [catalog_model_validation, approved_identity_reference]
+        affinity:
+          character_consistency: 8
+          real_person_identity: 7
+          reference_heavy: 6
+          complex_body_motion: 2
+        routing_note: Use approved identity references; Soul ID is a reference strategy, not a video model.
+        catalog_observed:
+          media_roles:
+            [
+              start_image,
+              end_image,
+              image_references,
+              video_references,
+              audio_references,
+            ]
+          parameters: [generate_audio, mode]
+        constraints:
+          duration_seconds: { min: 4, max: 15 }
+          aspect_ratios: [auto, "16:9", "9:16", "4:3", "3:4", "1:1", "21:9"]
+        use_for:
+          - character_consistency
+          - character_identity
+          - portrait
+          - continuity
+
+      soul_reference:
+        # Soul/Soul ID prepares identity references; it is not routed as a
+        # video-generation model by chooseModel.
+        id: soul_id
+        enabled: false
+        routable: false
+        catalog_verified: true
+        output_type: image
+        use_for: [character_consistency, character_identity]
+
+      kling3_0:
+        id: kling3_0
+        enabled: true
+        priority: 40
+        catalog_verified: true
+        prerequisites: [catalog_model_validation]
+        affinity:
+          image_to_video: 9
+          video_to_video: 8
+          reference_heavy: 5
+          camera_motion: 2
+          native_audio: 2
+          realism_priority: 2
+        routing_note: Legacy transformation affinity only; the observed model schema exposes start/end image roles, not direct video input. Validate the appropriate model or motion-transfer tool.
+        catalog_observed:
+          media_roles: [start_image, end_image]
+          parameters: [sound]
+          sound_default: "on"
+          notes: [multi_shot, audio, motion_transfer]
+        constraints:
+          duration_seconds: { min: 3, max: 15 }
+          aspect_ratios: ["16:9", "9:16", "1:1"]
+        use_for:
+          - image_to_video
+          - transformation
+          - real_video_reference
+
+  higgsfield_api:
+    enabled: false
+    priority: 2
+    roadmap: V1.1
+
+  elevenlabs:
+    enabled: false
+    priority: 3
+    roadmap: V1.2
+
+  veo:
+    enabled: false
+    priority: 4
+    roadmap: V1.3
+
+  runway:
+    enabled: false
+    priority: 5
+    roadmap: V1.3
+
+  luma:
+    enabled: false
+    priority: 6
+    roadmap: V1.4

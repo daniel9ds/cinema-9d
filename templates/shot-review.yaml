@@ -1,0 +1,24 @@
+# Copie para qc/SHOT_001_review_v001.yaml e preencha sem inventar evidência.
+# Documento auxiliar: não aprova Human Gates nem muda a seleção de take.
+shot: SHOT_001
+take: ""
+reviewer: ""
+reviewed_at: ""
+review_scope: pending # full_video | sampled_frames | pending
+checks:
+  identity: pending
+  wardrobe: pending
+  anatomy_and_hands: pending
+  scale_and_ground_contact: pending
+  camera_parallax_and_path: pending
+  spatial_temporal_continuity: pending
+  voice_identity_and_text: pending
+  phonetic_lip_sync_and_performance: pending
+  brand_tracking_and_occlusion: pending
+  sound_and_peaks: pending
+  duration_resolution_fps_codec: pending
+evidence: []
+limitations: []
+decision: pending # accept | local_correction | extra_lip_sync | request_regeneration
+additional_paid_action: false
+payment_approval_reference: ""

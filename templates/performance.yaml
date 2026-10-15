@@ -1,0 +1,26 @@
+path: performance/PERSON_001/SHOT_001/reference_v001.mp4
+person_id: PERSON_001
+direction:
+  person_id: PERSON_001
+  shot_id: SHOT_001
+  voice_performance:
+    timing: Ajustar a fala à duração aprovada do plano.
+    pauses: Preservar pausas marcadas no texto aprovado.
+    emotion: Descrever a emoção pretendida sem alterar as palavras.
+    breathing: Marcar respirações naturais e silenciosas.
+    intention: Registrar a intenção dramática da fala.
+  facial_performance:
+    expression: Descrever expressão inicial, transição e fechamento.
+    head_movement: Indicar movimentos de cabeça discretos e motivados.
+    eye_line: Fixar direção do olhar e mudanças autorizadas.
+  body_performance:
+    gestures: Descrever gestos sincronizados com a fala.
+    posture: Fixar postura e continuidade corporal.
+    movement: Descrever deslocamento, marca e ritmo.
+  performance_capture:
+    enabled: false
+    audio_and_acting_together: false
+    references: []
+    notes: Ative somente quando houver captura autorizada e referências portáveis.
+  created_at: "2026-10-07T00:00:00.000Z"
+performance_capture: false

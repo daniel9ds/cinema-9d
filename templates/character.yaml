@@ -1,0 +1,21 @@
+schema_version: 1
+id: CHARACTER_001
+name: ""
+version: 1
+identity_reference: null
+appearance: ""
+proportions: ""
+hair: ""
+makeup: ""
+wardrobe: ""
+accessories: []
+voice_reference: null
+performance_notes: ""
+allowed_variations: []
+continuity_notes: []
+reference_authorization: ""
+approval:
+  status: pending
+  artifact_hash: null
+  approved_by: null
+  approved_at: null

@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+projects/*
+!projects/.gitkeep
+coverage/
+.DS_Store
+__MACOSX/
+*.zip
+*.tar
+*.tar.gz
+tmp/
+.tmp/
+*.log

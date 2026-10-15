@@ -1,0 +1,17 @@
+{
+  "shots": [
+    {
+      "id": "SHOT_001",
+      "duration": 8,
+      "prompt": "Plano cinematográfico de uma pessoa adulta ficcional em corpo inteiro, partindo de uma referência visual aprovada, com movimento corporal natural e movimento de câmera suave.",
+      "features": [
+        "complex_body_motion",
+        "camera_motion",
+        "image_to_video",
+        "reference_heavy"
+      ],
+      "description": "A pessoa atravessa o quadro, para na marca e olha para fora de câmera; sem fala.",
+      "dialogue": ""
+    }
+  ]
+}

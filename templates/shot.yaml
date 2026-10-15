@@ -1,0 +1,9 @@
+# Um item do array shots exigido pelo contrato da tarefa shotlist.
+# Descrição fotográfica detalhada pode acompanhar o JSON em documento versionado.
+id: SHOT_001
+duration: 5
+prompt: Plano médio do personagem junto ao produto, luz lateral suave e câmera fixa.
+features: [cinematic_camera, commercial]
+description: Apresentação do produto
+dialogue: ""
+# O estado adiciona takes, selected, selectionHistory, options e route.

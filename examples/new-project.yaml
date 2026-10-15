@@ -1,0 +1,40 @@
+name: Minha_Primeira_Producao
+client: ""
+objective: Apresentar meu produto em um comercial de 15 segundos
+product: Descreva o produto ou serviço
+audience: Descreva o público
+duration: 15
+formats: ["16:9", "9:16"]
+platforms: [YouTube, Instagram]
+language: pt-BR
+dialogue: false
+voiceover: false
+characters: Nenhum
+realImages: Nenhuma
+realVideos: Nenhum
+visualIdentity: Informar cores, logo e tipografia
+references: Nenhuma
+musicReference: Nenhuma
+style: Publicitário cinematográfico
+productionMode: advertising
+active_director: codex
+costControl:
+  currency: BRL
+  maxBudgetMinor: 0
+  allowPaid: false
+  maxVariationsPerShot: 2
+  autoRegenerate: false
+  upscale: false
+  premiumQc: false
+  relight: false
+approvals:
+  mode: semi
+  gates: []
+claude:
+  mode: off
+  stages: []
+reviewer:
+  host: claude
+  mode: off
+  stages: []
+deliverables: [MP4 H.264, EDL, JSON timeline]

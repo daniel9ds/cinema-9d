@@ -1,0 +1,12 @@
+# Gate criativo não substitui autorização de operação paga.
+schema_version: 1
+kind: human_gate
+stage: storyboard
+artifact_path: ""
+artifact_version: null
+artifact_hash: null
+status: pending
+approved_by: null
+approved_at: null
+notes: ""
+# Revisar o artefato requer nova versão/aprovação e rever dependências.

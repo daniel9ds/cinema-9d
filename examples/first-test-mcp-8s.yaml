@@ -1,0 +1,34 @@
+# Preparação segura. Defina seu teto e allowPaid antes de criar uma produção paga.
+# Nenhuma cotação, aprovação ou geração ocorre ao criar o projeto.
+name: Primeiro Teste MCP 8s
+active_director: codex
+client: 9D Studio
+objective: Validar um único shot de 8 segundos via Higgsfield MCP, com aprovação individual do custo.
+product: Teste técnico
+audience: Equipe interna
+duration: 8
+formats: ["16:9"]
+platforms: [Revisão interna]
+language: pt-BR
+dialogue: false
+voiceover: false
+characters: Uma pessoa adulta ficcional, sem identidade real e sem fala.
+realImages: Referência visual ficcional a ser adicionada e aprovada dentro da produção.
+style: Cinematográfico natural
+productionMode: rapid
+approvals: { mode: guided, gates: [] }
+reviewer: { host: claude, mode: off, stages: [] }
+preparation:
+  gates: [visual_reference]
+  require_identity_approval: false
+costControl:
+  currency: BRL
+  maxBudgetMinor: 0
+  allowPaid: false
+  maxVariationsPerShot: 1
+  autoRegenerate: false
+  upscale: false
+  premiumQc: false
+  relight: false
+deliverables: [MP4 H.264]
+demo: false

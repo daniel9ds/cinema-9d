@@ -1,0 +1,62 @@
+schema_version: 1
+# Referência de fluxo; a implementação do Diretor Geral valida o estado.
+stages:
+  - briefing
+  - concept
+  - script
+  - shotlist
+  - cinematography
+  - storyboard
+  - references
+  - characters
+  - voice
+  - provider_selection
+  - generation
+  - qc
+  - rough_cut
+  - sound
+  - color
+  - upscale
+  - master
+human_gates:
+  guided:
+    label: Guiado
+    gates:
+      [
+        briefing,
+        concept,
+        script,
+        shotlist,
+        storyboard,
+        characters,
+        voice,
+        generation,
+        rough_cut,
+        color,
+        master,
+      ]
+  semi:
+    label: Semi-automático
+    gates: [concept, storyboard, rough_cut, master]
+  automatic:
+    label: Automático
+    gates: []
+  custom:
+    label: Personalizado
+    gates: []
+    ask_individually: true
+paid_confirmation_is_independent: true
+optional_stages: [upscale]
+voice_order:
+  [
+    approved_text,
+    voice_interpretation,
+    voice_approval,
+    performance,
+    lip_sync,
+    final_take,
+  ]
+claude:
+  default: off
+  modes: [off, review, selective]
+  automatic_paid_execution: false

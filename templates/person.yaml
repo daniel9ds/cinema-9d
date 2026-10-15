@@ -1,0 +1,23 @@
+id: PERSON_001
+display_name: Pessoa de referência
+real_person: true
+identity_references: []
+voice_references: []
+wardrobe_references: []
+performance_references: []
+created_at: "2026-10-07T00:00:00.000Z"
+notes: Registre consentimento e limites de uso antes de anexar referências reais.
+voice_profile_id: VOICE_PROFILE_001
+continuity:
+  face: Descrever traços estáveis do rosto.
+  hair: Descrever cabelo e penteado aprovados.
+  beard: Descrever barba ou registrar ausência.
+  skin_tone: Descrever somente o necessário para continuidade de luz e color.
+  apparent_age: Descrever faixa aparente aprovada.
+  proportions: Descrever proporções relevantes para enquadramento.
+  wardrobe: Descrever figurino aprovado.
+  accessories: Descrever acessórios ou registrar ausência.
+  makeup: Descrever maquiagem ou registrar ausência.
+  voice: Descrever características autorizadas da voz.
+  associated_setting: Descrever cenário associado à pessoa.
+  between_shots: Registrar regras de continuidade entre planos.

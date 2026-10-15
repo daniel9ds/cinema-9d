@@ -1,0 +1,42 @@
+# Modelo de referência compatível com ProjectConfig; o wizard cria estado e projeções.
+name: Minha produção
+client: ""
+objective: Apresentar o produto ao público definido
+product: ""
+audience: ""
+duration: 30
+formats: ["16:9", "9:16"]
+platforms: []
+language: pt-BR
+dialogue: false
+voiceover: false
+characters: ""
+realImages: ""
+realVideos: ""
+visualIdentity: ""
+references: ""
+musicReference: ""
+style: ""
+productionMode: advertising
+active_director: codex
+customRules: ""
+costControl:
+  currency: USD
+  maxBudgetMinor: 0
+  allowPaid: false
+  maxVariationsPerShot: 2
+  autoRegenerate: false
+  upscale: false
+  premiumQc: false
+  relight: false
+approvals:
+  mode: semi
+  gates: [concept, storyboard, rough_cut, master]
+claude:
+  mode: off
+  stages: []
+reviewer:
+  host: claude
+  mode: off
+  stages: []
+deliverables: [master_16_9, master_9_16]

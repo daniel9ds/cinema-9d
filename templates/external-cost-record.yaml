@@ -1,0 +1,21 @@
+# Registro auxiliar de uma operação manual fora do host. Não é autorização
+# de geração, recibo do provider ou substituto da conciliação no ledger.
+operation: ""
+provider: ""
+transport: web
+model: ""
+performed_by: ""
+performed_at: ""
+project_action_id: ""
+provider_job_id: ""
+unit: credits
+quoted: null
+authorized_ceiling: null
+accounted: null
+confirmed_debit: null
+balance_before: null
+balance_after: null
+evidence_files: []
+output_files: []
+status: pending_reconciliation
+notes: "Não registrar credenciais, cookies ou URLs assinadas neste arquivo."

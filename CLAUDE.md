@@ -8,6 +8,8 @@ Quando `active_director: codex`, Claude atua como reviewer, specialist, Segundo 
 
 ## Assumir uma produção existente
 
+Consulte primeiro `npm run cinema -- overview PROJETO` e `docs/OPERATIONS.md`. `cost-report`, `preflight` e `check-review` também são somente leitura; não concedem a propriedade da sessão nem aprovação de gasto. Para atualizar o método em outra máquina, siga `docs/UPDATING.md`.
+
 Confirme que o Diretor anterior fechou a sessão. Então abra uma nova:
 
 ```bash

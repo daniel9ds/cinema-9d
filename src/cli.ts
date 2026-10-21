@@ -33,6 +33,12 @@ import {
 import { available, probe, cut, proxy, transcode } from "./media/ffmpeg.js";
 import { loadLocalEnvironment } from "./core/environment.js";
 import { HiggsfieldApiProvider } from "./providers/higgsfield-api.js";
+import {
+  costReport,
+  overviewReport,
+  preflightReport,
+} from "./core/operations-report.js";
+import { checkShotReview } from "./core/shot-review.js";
 
 import {
   registerPerson,
@@ -71,7 +77,7 @@ const directorIdentitySchema = z.object({
   session: z.uuid(),
 });
 
-const help = `CINEMA 9D AI STUDIO — CLI local V1.0.1
+const help = `CINEMA 9D AI STUDIO — CLI local V1.0.2
 
 npm run cinema -- new [--from examples/new-project.yaml]
 npm run cinema -- director-open PROJETO --director codex|claude|manual
@@ -82,6 +88,10 @@ npm run cinema -- register-voice-profile PROJETO --file voice-profile.yaml --exe
 npm run cinema -- complete-preparation PROJETO SHOT_001 ETAPA --file ARQUIVO --executor HOST
 npm run cinema -- approve-preparation PROJETO SHOT_001 ETAPA --by NOME --reason MOTIVO
 npm run cinema -- status PROJETO
+npm run cinema -- overview PROJETO
+npm run cinema -- cost-report PROJETO
+npm run cinema -- preflight PROJETO [SHOT_ID]
+npm run cinema -- check-review PROJETO SHOT_ID --file qc/review.yaml
 npm run cinema -- resume PROJETO
 npm run cinema -- "continue o projeto PROJETO"
 npm run cinema -- complete PROJETO ETAPA --file resultado.md --executor codex
@@ -141,7 +151,6 @@ As opções preenchem o wizard sem pular o briefing, Human Gates ou controles de
 Sem terminal interativo, use --from ARQUIVO.
 `;
 async function main(): Promise<void> {
-  await loadLocalEnvironment();
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: {
@@ -195,6 +204,12 @@ async function main(): Promise<void> {
     id = phrase[1];
   }
   command = command?.replace(/^\//, "");
+  if (
+    !["cost-report", "preflight", "overview", "check-review"].includes(
+      command ?? "",
+    )
+  )
+    await loadLocalEnvironment();
   const req = (key: keyof typeof values): string => {
     const v = values[key];
     if (typeof v !== "string" || !v.trim()) throw Error(`Informe --${key}.`);
@@ -394,6 +409,19 @@ async function main(): Promise<void> {
       break;
     case "status":
       print(await director.status(id));
+      break;
+    case "cost-report":
+      print(await costReport(store, id));
+      break;
+    case "preflight":
+      print(await preflightReport(store, id, arg));
+      break;
+    case "overview":
+      print(await overviewReport(store, id));
+      break;
+    case "check-review":
+      if (!arg) throw Error("Informe o SHOT_ID.");
+      print(await checkShotReview(store, id, arg, req("file")));
       break;
     case "resume":
       print(await director.resume(id));

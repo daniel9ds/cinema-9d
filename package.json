@@ -1,6 +1,6 @@
 {
   "name": "cinema-9d",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "CINEMA 9D AI STUDIO — produção audiovisual local com diretor Codex, Claude ou manual",
   "type": "module",

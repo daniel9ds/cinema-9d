@@ -4,6 +4,8 @@ Checklist operacional para o Diretor ativo e especialistas. Preencha com evidên
 
 ## 1. Preparação antes do gasto
 
+Consulta inicial: `npm run cinema -- overview PROJETO`. Antes do dispatch: `npm run cinema -- preflight PROJETO SHOT_001` e `npm run cinema -- cost-report PROJETO`. Nenhum desses diagnósticos autoriza uma chamada paga.
+
 - [ ] Briefing completo: objetivo, público, duração, formatos, plataformas, idioma, personagens, identidade visual e entregas.
 - [ ] Modo de colaboração, Diretor e sessão definidos; orçamento e limites confirmados.
 - [ ] Referências separadas por identidade, figurino, cenário, movimento e marca; originais preservados.
@@ -31,12 +33,16 @@ Checklist operacional para o Diretor ativo e especialistas. Preencha com evidên
 - [ ] Escala e contato com o solo/sombras coerentes.
 - [ ] Câmera conferida pela imagem: paralaxe/perspectiva e trajetória; aproximação do personagem não comprova dolly.
 - [ ] Continuidade conferida no vídeo completo; amostras isoladas não comprovam movimento ou lip sync.
+- [ ] Cortes de silêncio revisados visualmente: não interromper gestos ou intenção; preservar plano-sequência quando exigido.
+- [ ] Nomes de marcas/pessoas/produtos conferidos no roteiro aprovado; transcrição automática corrigida com evidência.
 - [ ] Voz: timbre/texto/interpretação; áudio de referência não garante reprodução idêntica.
 - [ ] Lip sync: fonemas, mandíbula, expressões, pausas e olhar. Movimento de boca sozinho não comprova sincronismo.
 - [ ] Separar: aceitar take, corrigir localmente, aplicar lip sync adicional ou pedir regeneração com nova autorização.
 - [ ] Registrar limitações e selecionar explicitamente a versão; não promover take apenas porque o job terminou.
 
 Use `qc/shot-review-template_v001.yaml` como roteiro de revisão por shot; produza uma cópia versionada preenchida. A avaliação é do Diretor/especialista, não um detector visual automático.
+
+Valide a associação da revisão ao take e o preenchimento com `npm run cinema -- check-review PROJETO SHOT_001 --file qc/SHOT_001_review_v001.yaml`. Resultado válido não aprova Human Gates e não comprova a veracidade da avaliação humana.
 
 ## 3. Pós-produção e entrega
 

@@ -1,4 +1,4 @@
-# CINEMA 9D AI STUDIO — V1.0.1
+# CINEMA 9D AI STUDIO — V1.0.2
 
 Sistema local de produção audiovisual plano a plano, com versões, checkpoints, Human Gates e controle de custos. A especificação oficial está em `CINEMA_9D_AI_STUDIO_ESPECIFICACAO_V1.md`.
 
@@ -16,9 +16,22 @@ Veja o [guia rápido](docs/QUICK_START.md) e o [processo de produção](docs/PRO
 
 **Este repositório distribui o método e o sistema.** Pastas de produções em `projects/`, materiais de clientes e credenciais ficam locais e fora do Git.
 
+## Atualização e operação diária
+
+Veja [como atualizar em outra máquina](docs/UPDATING.md). Os novos diagnósticos são somente leitura:
+
+```bash
+npm run cinema -- overview PROJETO
+npm run cinema -- cost-report PROJETO
+npm run cinema -- preflight PROJETO SHOT_001
+npm run cinema -- check-review PROJETO SHOT_001 --file qc/SHOT_001_review_v001.yaml
+```
+
+Consulte [custos, retomada e QC](docs/OPERATIONS.md). A atualização preserva estados existentes; não migra produções, não aprova gates e não habilita geração REST.
+
 Codex, Claude ou uma operação manual podem assumir a função de Diretor Geral. Cada produção permite somente um Diretor e uma sessão de escrita por vez. Todos usam o mesmo estado persistente, os mesmos gates, locks, contratos e regras de custo.
 
-O CLI executa o fluxo local e o FFmpeg. Ele não gera vídeo de IA sozinho nem herda automaticamente as ferramentas MCP do host. Higgsfield MCP continua sendo o provider real preparado para a V1/V1.0.1. A Higgsfield API oferece somente configuração local e consulta de request existente; geração REST segue bloqueada até a V1.1.
+O CLI executa o fluxo local e o FFmpeg. Ele não gera vídeo de IA sozinho nem herda automaticamente as ferramentas MCP do host. Higgsfield MCP continua sendo o provider real preparado para a V1.0.2. A Higgsfield API oferece somente configuração local e consulta de request existente; geração REST segue bloqueada até a V1.1.
 
 ## O que funciona
 

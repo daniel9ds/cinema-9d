@@ -4,6 +4,8 @@ Este documento registra o método do Cinema 9D. Produções e clientes são dado
 
 ## Fluxo padrão
 
+Consulte `docs/OPERATIONS.md` para `overview`, `cost-report`, `preflight` e `check-review`. São diagnósticos locais; não substituem autorização/claim nem avaliação artística.
+
 Briefing → referências → texto/voz e timing → keyframes e física → verificação técnica do provider → orçamento e aprovação → geração → QC → pós-produção local → rough cut → color → master.
 
 Projetos sem fala dispensam os passos de voz/lip sync mediante registro do motivo. Projetos existentes continuam do checkpoint e conservam seus gates, contratos, versões e aprovações. Não reiniciar produção para aplicar este guia.
@@ -24,6 +26,8 @@ Projetos sem fala dispensam os passos de voz/lip sync mediante registro do motiv
 | VFX | Compor marca oficial; Blender renderiza RGBA; ajustar tracking e timing para cada take | Cena, sequência, tracking e composição versionados |
 | Finanças | Distinguir cotado, autorizado, contabilizado e débito comprovado, incluindo ações humanas na web | Recibo ou evidência de saldo atribuível ao job, sem credenciais |
 | Entrega | Validar áudio, frames, duração exata, codec e resolução; revisão técnica não substitui aprovação estética | QC técnico e revisão humana da versão entregue |
+| Cortes | Revisar gestos e intenção nas pausas antes de cortar silêncio | Trecho antes/depois do corte e decisão editorial |
+| Transcrição | Conferir nomes de marcas/pessoas e termos do roteiro | Texto comparado com marca/roteiro aprovados |
 
 ## Materiais criados automaticamente
 

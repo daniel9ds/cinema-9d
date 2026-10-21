@@ -1,5 +1,7 @@
 # Começar uma produção
 
+Já tem a instalação? Veja [como atualizar com segurança](UPDATING.md). Para retomar uma produção, comece com `npm run cinema -- overview PROJETO`.
+
 ## Instalação, uma vez por computador
 
 Na pasta clonada do método:

@@ -33,6 +33,8 @@ Não abra uma segunda sessão nem remova o lock para trocar de host. Não há ro
 
 ## Comandos e estado
 
+- Operação V1.0.2: consulte `docs/OPERATIONS.md`. Use `overview` antes de retomar, `cost-report` para consolidar créditos/moedas e `preflight` antes de preparar dispatch. São somente leitura e não autorizam gastos. `check-review` verifica documento/hash/evidências por take; não avalia qualidade visual nem aprova gates. Atualizações entre máquinas seguem `docs/UPDATING.md`, sem reset/clean ou sobrescrita de produções.
+
 - Dependências: `npm ci`. Verificar: `npm run doctor`, `npm run typecheck`, `npm test`, `npm run build`.
 - Nova produção: faça as perguntas de `src/wizard.ts`, começando pelo modo de Human Gates e incluindo o Diretor ativo; use o wizard ou `npm run cinema -- new --from ARQUIVO`.
 - “continue o projeto X” significa que o Diretor com a sessão válida executa `resume`, lê a tarefa e continua até um gate, uma decisão paga ou a conclusão.

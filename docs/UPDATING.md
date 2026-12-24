@@ -57,3 +57,10 @@ O checkout original do desenvolvimento possui histórico privado diferente do hi
 - Produção existente: `npm run cinema -- overview PROJETO`, depois siga a sessão/`resume` normais.
 - Nenhum MCP é transferido ou configurado automaticamente por `git pull`.
 - V1.0.2 acrescenta consultas e guias; não reescreve estados existentes nem preenche aprovações.
+
+## Mudanças de mixagem, fala nativa e capa
+
+- **Mixagem:** o volume de cada camada não muda mais quando outra entra ou sai. Um master refeito pode soar diferente do anterior; ouça antes de aprovar.
+- **Mapa de som:** cada camada aceita `start` e `duration`, em segundos. Mapas antigos continuam válidos.
+- **Capa:** `set-cover PROJETO --format 9:16 --file capa.png --by NOME --reason MOTIVO`, antes do master. Ela ocupa um único quadro, para servir de miniatura; o aplicativo de destino decide se a usa.
+- **Compatibilidade:** projetos antigos abrem normalmente. Um projeto que use `speech_render`, `routing`, capa ou revisão de fala não abre em versões anteriores.

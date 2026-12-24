@@ -9,3 +9,5 @@ Na V1/V1.0.1, Higgsfield MCP é a integração principal preparada, acessível p
 Guardar decisão, capacidades exigidas, limitações, custo/cotação e versão de modelo quando fornecida. Não inventar preços nem converter créditos automaticamente. Timeout de chamada paga exige reconciliação, não nova tentativa cega.
 
 `explain-route PROJETO SHOT` mostra candidatos, matches, conflitos, score, fallback e preparação pendente sem escrever estado nem acessar rede. É explicação do snapshot local, não prova de catálogo, preço, crédito, autenticação ou geração. Antes de cotar, confirme que as preparações do shot estão válidas; referência/identidade/texto/voz/performance/lip sync alterados invalidam downstream.
+
+Muse Video 2 (`muse_video_2_0`, verificado em 2026-12-24): 4 a 30 s, 720p, áudio sempre ligado. Usa a voz enviada como guia e refaz a fala com ritmo próprio; a boca acompanha a fala gerada, não o arquivo original. Segue de perto o quadro inicial, inclusive os defeitos: corrija o quadro antes de gerar. Observado em planos médios de uma pessoa com pouca câmera; ação, várias pessoas e câmera em movimento ainda não foram avaliados.

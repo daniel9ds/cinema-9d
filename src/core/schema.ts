@@ -178,7 +178,12 @@ export const projectSchema = z
         require_identity_approval: z.boolean().optional(),
         speech_order: z.enum(["voice_first", "video_first"]).optional(),
         video_first_reason: z.string().min(1).optional(),
+        speech_render: z.enum(["lip_sync", "native"]).optional(),
       })
+      .strict()
+      .optional(),
+    routing: z
+      .object({ preferred_model: z.string().trim().min(1).max(100) })
       .strict()
       .optional(),
     deliverables: z
@@ -197,6 +202,15 @@ export const projectSchema = z
         code: "custom",
         path: ["preparation", "video_first_reason"],
         message: "Ordem video_first exige escolha explícita e motivo.",
+      });
+    if (
+      p.preparation?.speech_render === "native" &&
+      p.preparation.speech_order === "video_first"
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["preparation", "speech_render"],
+        message: "Fala nativa exige voz aprovada antes do vídeo (voice_first).",
       });
     if (p.productionMode === "custom" && !p.customRules.trim())
       ctx.addIssue({
@@ -286,6 +300,10 @@ export interface Take {
   source: "import" | "synthetic" | "higgsfield";
   jobId?: string;
   preparationFingerprint?: string;
+  /** Local trim of another take of this shot; it is not a new attempt. */
+  derivedFrom?: string;
+  /** Accepted review of natively generated speech, bound to this file's hash. */
+  speechReview?: Artifact;
 }
 export interface Shot extends ShotInput {
   takes: Take[];
@@ -320,12 +338,19 @@ export interface Task {
   createdAt: string;
   completedAt?: string;
 }
+/** Local voice the operator declared as the source of a remote upload. */
+export interface VoiceSource {
+  mediaId: string;
+  path: string;
+  sha256: string;
+}
 export interface MonetaryPaidAction {
   id: string;
   shotId: string;
   kind: "generation" | "upscale" | "premiumQc" | "relight" | "claude";
   costBasis?: "money";
   params: Record<string, unknown>;
+  voiceSource?: VoiceSource;
   fingerprint: string;
   amountMinor: number;
   currency: string;
@@ -384,6 +409,13 @@ export interface ProjectState {
   voicePreviewCosts?: VoicePreviewAction[];
   keyframeAuthorization?: KeyframeAuthorization;
   keyframeCosts?: KeyframeAction[];
+  covers?: Array<{
+    format: "16:9" | "9:16" | "1:1";
+    artifact: Artifact;
+    by: string;
+    reason: string;
+    at: string;
+  }>;
   vfxArtifacts?: Array<{
     stage: Stage;
     scene: Artifact;

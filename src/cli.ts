@@ -14,6 +14,8 @@ import {
   revise,
   addTake,
   selectTake,
+  setCover,
+  trimTake,
   setShotOptions,
 } from "./core/workflow.js";
 import {
@@ -46,9 +48,8 @@ import {
   completePreparation,
   approvePreparation,
   preparationIssues,
-  routingShot,
+  routeShot,
 } from "./core/preparation.js";
-import { chooseShotModel } from "./providers/model-router.js";
 import {
   approvePreproductionPayment,
   authorizeVoiceClone,
@@ -100,7 +101,9 @@ npm run cinema -- complete-review PROJETO ETAPA --file review.md --executor clau
 npm run cinema -- waive-review PROJETO ETAPA --by NOME --reason MOTIVO
 npm run cinema -- revise PROJETO ETAPA --reason MOTIVO
 npm run cinema -- take PROJETO SHOT_001 --file /caminho/take.mp4 --select
-npm run cinema -- select PROJETO SHOT_001 v001.mp4 --by NOME --reason MOTIVO
+npm run cinema -- select PROJETO SHOT_001 v001.mp4 --by NOME --reason MOTIVO [--review qc/review.yaml]
+npm run cinema -- trim-take PROJETO SHOT_001 v001.mp4 [--start 0]
+npm run cinema -- set-cover PROJETO --format 9:16 --file capa.png --by NOME --reason MOTIVO
 npm run cinema -- shot-options PROJETO SHOT_001 --upscale true --premium-qc false
 npm run cinema -- costs PROJETO
 npm run cinema -- production-authorize PROJETO SHOT_001 --source-binding MAPA_JSON --by NOME --reason MOTIVO
@@ -121,7 +124,7 @@ npm run cinema -- voice-preview-reserve PROJETO ACTION_ID
 npm run cinema -- voice-preview-claim PROJETO ACTION_ID
 npm run cinema -- voice-preview-submitted PROJETO ACTION_ID --job ID
 npm run cinema -- voice-preview-reconcile PROJETO ACTION_ID --actual-millicredits 600 --file EVIDENCIA_JSON --output AUDIO [--job ID]
-npm run cinema -- quote PROJETO SHOT_001 --file params.json --amount 5.00 --credits 10 --currency BRL
+npm run cinema -- quote PROJETO SHOT_001 --file params.json --amount 5.00 --credits 10 --currency BRL [--voice-media UUID]
 npm run cinema -- approve-payment PROJETO ACTION_ID --by NOME --reason MOTIVO
 npm run cinema -- dispatch-packet PROJETO ACTION_ID
 npm run cinema -- claim-dispatch PROJETO ACTION_ID
@@ -163,6 +166,9 @@ async function main(): Promise<void> {
       by: { type: "string" },
       reason: { type: "string" },
       select: { type: "boolean" },
+      review: { type: "string" },
+      "voice-media": { type: "string" },
+      format: { type: "string" },
       job: { type: "string" },
       amount: { type: "string" },
       credits: { type: "string" },
@@ -343,7 +349,7 @@ async function main(): Promise<void> {
         shot = state.shots.find((s) => s.id === arg);
       if (!shot)
         throw Error("Shot não encontrado; registre a decupagem primeiro.");
-      const route = await chooseShotModel(routingShot(state, shot));
+      const route = await routeShot(state, shot);
       const pending = await preparationIssues(state, await store.dir(id), shot);
       print(
         `Shot: ${shot.id}\n\nCaracterísticas:\n${route.features.map((x) => `- ${x}`).join("\n")}\n\nPré-requisitos:\n${route.prerequisites.map((x) => `- ${x}`).join("\n")}\n\nPendências locais:\n${pending.length ? pending.map((x) => `- ${x}`).join("\n") : "Nenhuma preparação local pendente; custo e gates continuam obrigatórios."}\n\nEscolha atual:\nprovider: ${route.provider}\nmodel: ${route.model}\nreason: ${route.reason}\nscore: ${route.score}\nfallback: ${route.fallback}\nconfidence: ${route.confidence} (heurística de política, não garantia de qualidade)\nperformance_capture_required: ${route.performance_capture_required}\n\nAlternativas:\n${route.alternatives.map((x, i) => `${i + 1}. ${x.provider}/${x.model}: ${x.reason}`).join("\n")}\n\nDiagnóstico:\n${route.diagnostics.join("\n")}\nSomente diagnóstico; nenhuma rota persistida ou geração executada.`,
@@ -479,8 +485,28 @@ async function main(): Promise<void> {
       );
       break;
     case "select":
-      await selectTake(store, id, arg, take, req("by"), req("reason"));
+      await selectTake(
+        store,
+        id,
+        arg,
+        take,
+        req("by"),
+        req("reason"),
+        values.review,
+      );
       print("Take selecionado.");
+      break;
+    case "trim-take":
+      print(await trimTake(store, id, arg, take, Number(values.start ?? "0")));
+      break;
+    case "set-cover":
+      await setCover(store, id, {
+        format: req("format"),
+        source: req("file"),
+        by: req("by"),
+        reason: req("reason"),
+      });
+      print("Capa registrada; ela ocupa apenas o primeiro quadro do master.");
       break;
     case "shot-options": {
       const options: Record<string, boolean> = {};
@@ -760,6 +786,7 @@ async function main(): Promise<void> {
           amountMinor: moneyToMinor(req("amount")),
           credits: Number(req("credits")),
           currency: req("currency"),
+          voiceMediaId: values["voice-media"],
         }),
       );
       break;

@@ -123,6 +123,29 @@ export async function probe(input: string): Promise<MediaInfo> {
   };
 }
 
+export async function probeImage(
+  input: string,
+): Promise<{ width: number; height: number }> {
+  await assertReadableFile(input, "image");
+  const ffprobe = await resolveExecutable(
+    process.env.CINEMA9D_FFPROBE ?? process.env.FFPROBE_PATH ?? "ffprobe",
+  );
+  const { stdout } = await runProcess(ffprobe, [
+    "-v",
+    "error",
+    "-show_streams",
+    "-of",
+    "json",
+    input,
+  ]);
+  const stream = (JSON.parse(stdout) as ProbeResponse).streams?.find(
+    (candidate) => candidate.codec_type === "video",
+  );
+  if (!stream?.width || !stream.height)
+    throw new Error(`No image found: ${input}`);
+  return { width: stream.width, height: stream.height };
+}
+
 export async function probeAudio(input: string): Promise<AudioInfo> {
   await assertReadableFile(input, "audio input");
   const ffprobe = await resolveExecutable(
@@ -447,6 +470,8 @@ export async function master(
     format: "16:9" | "9:16" | "1:1";
     height?: number;
     audioPath?: string;
+    /** Shown for exactly one frame, as a thumbnail; the video starts next. */
+    coverPath?: string;
   },
 ): Promise<void> {
   await assertReadableFile(input);
@@ -464,6 +489,64 @@ export async function master(
     "calculated width",
   );
   const filter = `scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},setsar=1`;
+  if (options.coverPath !== undefined) {
+    await assertReadableFile(options.coverPath, "cover");
+    const info = await probe(input);
+    const fps = positiveNumber(info.fps ?? 24, "fps");
+    const audioInput = options.audioPath
+      ? "[1:a:0]"
+      : info.hasAudio
+        ? "[0:a:0]"
+        : undefined;
+    const coverIndex = options.audioPath ? 2 : 1;
+    const delay = Math.round(48_000 / fps);
+    const still = (label: string, chain: string, output: string) =>
+      `[${label}]${chain},fps=${fps},format=yuv420p,settb=1/${fps}`.concat(
+        output,
+      );
+    await renderToNewFile(output, (temporary) => [
+      "-i",
+      input,
+      ...(options.audioPath ? ["-i", options.audioPath] : []),
+      "-i",
+      options.coverPath!,
+      "-filter_complex",
+      [
+        still(`${coverIndex}:v:0`, filter, ",trim=end_frame=1,setpts=N[cover]"),
+        still("0:v:0", filter, ",setpts=N[body]"),
+        `[cover][body]concat=n=2:v=1:a=0,settb=1/${fps},setpts=N[video]`,
+        ...(audioInput
+          ? [
+              `${audioInput}aresample=48000,asetpts=N/SR/TB,adelay=${delay}S:all=1,apad[masteraudio]`,
+            ]
+          : []),
+      ].join(";"),
+      "-map",
+      "[video]",
+      ...(audioInput ? ["-map", "[masteraudio]"] : []),
+      "-r",
+      String(fps),
+      "-c:v",
+      "libx264",
+      "-preset",
+      "slow",
+      "-crf",
+      "18",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "256k",
+      "-ar",
+      "48000",
+      "-movflags",
+      "+faststart",
+      "-shortest",
+      temporary,
+    ]);
+    return;
+  }
   await renderToNewFile(output, (temporary) => [
     "-i",
     input,

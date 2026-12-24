@@ -151,6 +151,30 @@ providers:
           - transformation
           - real_video_reference
 
+      muse_video_2_0:
+        id: muse_video_2_0
+        enabled: true
+        priority: 50
+        catalog_verified: true
+        verified_at: "2026-12-24"
+        # Lip movement and voice come out of the same generation; the audio
+        # reference is a guide and is not reproduced exactly.
+        native_speech: true
+        requires_any: [long_take, budget_priority, native_speech]
+        prerequisites: [catalog_model_validation, catalog_cost_validation]
+        affinity:
+          long_take: 40
+          native_speech: 40
+          budget_priority: 3
+        routing_note: 720p output with native audio always on; plan upscale when the delivery needs more resolution.
+        catalog_observed:
+          media_roles: [image_references, video_references, audio_references]
+          parameters: [mode, duration]
+          resolution: 720p
+        constraints:
+          duration_seconds: { min: 4, max: 30 }
+          aspect_ratios: ["16:9", "9:16", "4:3", "3:4", "1:1", "21:9"]
+
   higgsfield_api:
     enabled: false
     priority: 2

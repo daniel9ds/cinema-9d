@@ -3,10 +3,41 @@ import type { McpTransport } from "./types.js";
 
 const CODEX_APPS_PREFIX = "mcp__codex_apps__";
 
+/** Exact names exposed by the current Higgsfield connector. No fuzzy matching. */
+const CONNECTOR_TOOLS: Readonly<Record<string, string>> = {
+  higgsfield_generate_video: "mcp__higgsfield__generate_video",
+  higgsfield_models_search: "mcp__higgsfield__models_explore",
+  higgsfield_models_get: "mcp__higgsfield__models_explore",
+  higgsfield_estimate_video_cost: "mcp__higgsfield__estimate_video_cost",
+};
+
+/** models_explore merges search and get behind an `action` argument. */
+const EXPLORE_ACTIONS: Readonly<Record<string, string>> = {
+  higgsfield_models_search: "search",
+  higgsfield_models_get: "get",
+};
+
 export function canonicalMcpToolName(name: string): string {
   return name.startsWith(CODEX_APPS_PREFIX)
     ? name.slice(CODEX_APPS_PREFIX.length)
     : name;
+}
+
+/** Every available tool that serves a logical name, legacy names first. */
+export function matchingMcpTools(
+  logicalName: string,
+  available: readonly string[],
+): string[] {
+  const legacy = available.filter(
+    (name) => canonicalMcpToolName(name) === logicalName,
+  );
+  const current = CONNECTOR_TOOLS[logicalName];
+  return [
+    ...new Set([
+      ...legacy,
+      ...available.filter((name) => current !== undefined && name === current),
+    ]),
+  ];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -68,11 +99,14 @@ export class McpBridge {
 
   async resolve(logicalName: string, available?: string[]): Promise<string> {
     const tools = available ?? (await this.tools());
-    const match = tools.find(
-      (name) => canonicalMcpToolName(name) === logicalName,
-    );
-    if (!match) throw new McpToolUnavailableError(logicalName);
-    return match;
+    const matches = matchingMcpTools(logicalName, tools);
+    if (!matches.length) throw new McpToolUnavailableError(logicalName);
+    if (logicalName === "higgsfield_generate_video" && matches.length > 1)
+      throw new McpToolError(
+        logicalName,
+        `mais de uma ferramenta de geracao disponivel (${matches.join(", ")}); mantenha apenas uma`,
+      );
+    return matches[0]!;
   }
 
   async call(
@@ -80,8 +114,13 @@ export class McpBridge {
     args: Record<string, unknown>,
   ): Promise<unknown> {
     const resolved = await this.resolve(logicalName);
+    const action = EXPLORE_ACTIONS[logicalName];
+    const payload =
+      action && resolved === CONNECTOR_TOOLS[logicalName]
+        ? { action, ...args }
+        : args;
     try {
-      const raw = await this.transport.callTool(resolved, args);
+      const raw = await this.transport.callTool(resolved, payload);
       return decodeMcpResult(logicalName, raw);
     } catch (error) {
       if (

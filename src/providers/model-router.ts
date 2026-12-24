@@ -22,6 +22,8 @@ export const ROUTING_FEATURES = [
   "realism_priority",
   "speed_priority",
   "budget_priority",
+  "long_take",
+  "native_speech",
 ] as const;
 
 export type RoutingFeature = (typeof ROUTING_FEATURES)[number];
@@ -32,6 +34,8 @@ export interface ModelRouteConfig {
   enabled?: boolean;
   priority?: number;
   fallback?: boolean;
+  /** Speech, performance and lip sync are produced by the generation itself. */
+  native_speech?: boolean;
   routable?: boolean;
   use_for?: string[];
   avoid_for?: string[];
@@ -91,6 +95,7 @@ export interface ModelChoice {
 }
 
 export interface ShotRoutingInput {
+  duration?: number;
   features?: readonly string[];
   dialogue?: boolean | string;
   real_person_identity?: boolean;
@@ -218,6 +223,7 @@ const FEATURE_PREREQUISITES: Readonly<
   video_to_video: ["video_reference", "catalog_media_roles_validation"],
   speed_priority: ["catalog_mode_validation"],
   budget_priority: ["catalog_cost_validation"],
+  native_speech: ["approved_text", "approved_voice", "speech_review"],
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -366,6 +372,14 @@ export function inferShotFeatures(
 
   if (shot.dialogue === true || truthyText(shot.dialogue)) {
     features.add("dialogue");
+  }
+  // Every other configured model stops at 15 s; above 30 s the shot must be split.
+  if (
+    typeof shot.duration === "number" &&
+    shot.duration > 15 &&
+    shot.duration <= 30
+  ) {
+    features.add("long_take");
   }
   const hasPersonId = truthyText(shot.person_id);
   if (hasPersonId) {
@@ -665,6 +679,89 @@ export async function chooseShotModel(
   config?: ModelsConfig,
 ): Promise<ModelChoice> {
   return chooseFromInference(inferShotFeatures(shot), config);
+}
+
+/** Applies a production-wide model preference. It never falls back silently:
+ * an incompatible shot is an error for the Director to resolve. */
+export async function choosePreferredModel(
+  shot: ShotRoutingInput & { id?: string },
+  preferredModel: string,
+  aspectRatios: readonly string[],
+  config?: ModelsConfig,
+): Promise<ModelChoice> {
+  const activeConfig = config ?? (await loadModelsConfig());
+  const automatic = await chooseShotModel(shot, activeConfig);
+  const found = await findModel(preferredModel, activeConfig);
+  if (!found)
+    throw new InvalidProviderRequestError(
+      `Modelo preferido ${preferredModel} nao esta habilitado para roteamento.`,
+    );
+  const limits = found.model.constraints?.duration_seconds;
+  const duration = Math.max(
+    Math.ceil(shot.duration ?? limits?.min ?? 1),
+    limits?.min ?? 1,
+  );
+  for (const aspectRatio of aspectRatios) {
+    const { valid, issues } = await validateModelRequest(
+      { model: preferredModel, duration, aspectRatio },
+      activeConfig,
+    );
+    if (!valid)
+      throw new InvalidProviderRequestError(
+        `${shot.id ?? "Shot"} incompativel com o modelo preferido: ${issues.join(" ")}`,
+      );
+  }
+  if (
+    automatic.provider === found.provider &&
+    automatic.model === preferredModel
+  )
+    return automatic;
+  const affinity = affinityFor(found.model);
+  return {
+    ...automatic,
+    provider: found.provider,
+    model: preferredModel,
+    matchedFeatures: automatic.features.filter((f) => affinity.has(f)),
+    fallback: false,
+    reason: `Modelo preferido da producao. A rota automatica seria ${automatic.provider}/${automatic.model}. Valide o catalogo atual.`,
+    alternatives: [
+      {
+        provider: automatic.provider,
+        model: automatic.model,
+        score: automatic.score,
+        matchedFeatures: automatic.matchedFeatures,
+        reason: automatic.reason,
+      },
+      ...automatic.alternatives.filter((a) => a.model !== preferredModel),
+    ],
+    prerequisites: [
+      ...new Set([
+        ...featurePrerequisites(
+          automatic.features,
+          automatic.performance_capture_required,
+        ),
+        ...(found.model.prerequisites ?? []),
+      ]),
+    ],
+  };
+}
+
+export async function findModel(
+  modelId: string,
+  config?: ModelsConfig,
+): Promise<{ provider: string; model: ModelRouteConfig } | undefined> {
+  const activeConfig = config ?? (await loadModelsConfig());
+  for (const [provider, entry] of Object.entries(activeConfig.providers)) {
+    if (!entry.enabled) continue;
+    for (const [name, model] of Object.entries(entry.models ?? {}))
+      if (
+        model.enabled !== false &&
+        model.routable !== false &&
+        (model.id ?? name) === modelId
+      )
+        return { provider, model };
+  }
+  return undefined;
 }
 
 export async function validateModelRequest(

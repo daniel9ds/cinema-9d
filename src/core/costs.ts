@@ -1,13 +1,13 @@
 import {
+  assertNativeSpeechRequest,
   assertPrepared,
   hasValidPreparationApproval,
   latestPreparation,
   preparationIssues,
-  routingShot,
+  routeShot,
 } from "./preparation.js";
 import {
   assertModelRequest,
-  chooseShotModel,
   inferShotFeatures,
 } from "../providers/model-router.js";
 import { randomUUID } from "node:crypto";
@@ -76,7 +76,9 @@ export function variationUsage(s: ProjectState, shotId: string): number {
     (s.shots
       .find((x) => x.id === shotId)
       ?.takes.filter(
-        (t) => t.source !== "higgsfield" || !t.jobId || !jobs.has(t.jobId),
+        (t) =>
+          !t.derivedFrom &&
+          (t.source !== "higgsfield" || !t.jobId || !jobs.has(t.jobId)),
       ).length ?? 0)
   );
 }
@@ -97,6 +99,7 @@ function liveFingerprint(s: ProjectState, a: MonetaryPaidAction): string {
     amountMinor: a.amountMinor,
     currency: a.currency,
     credits: a.credits,
+    ...(a.voiceSource ? { voiceSource: a.voiceSource } : {}),
     inputs: inputFingerprint(s, "generation"),
   });
 }
@@ -361,6 +364,10 @@ async function assertCreditPrepared(
   if (s.config.preparation?.speech_order === "video_first")
     throw Error(
       "Produção em créditos da Fase B exige speech_order voice_first.",
+    );
+  if (s.config.preparation?.speech_render === "native")
+    throw Error(
+      "Produção em créditos da Fase B usa lip sync; fala nativa segue o fluxo quote.",
     );
   const through =
     action.operation === "performance_video" ? "performance" : "lip_sync";
@@ -733,7 +740,7 @@ export async function authorizeProductionCredits(
     s.productionAuthorizations = [authorization];
     if (stage === "provider_selection") {
       for (const candidate of s.shots)
-        candidate.route = await chooseShotModel(routingShot(s, candidate));
+        candidate.route = await routeShot(s, candidate);
       shot.route = {
         ...shot.route!,
         provider: PRODUCTION_CREDIT_PROVIDER,
@@ -1070,6 +1077,8 @@ export async function quoteAction(
     amountMinor: number;
     credits: number;
     currency: string;
+    /** Remote UUID of the approved voice; required for native speech. */
+    voiceMediaId?: string;
   },
 ): Promise<PaidAction> {
   return store.transaction(id, async (s, dir) => {
@@ -1105,13 +1114,22 @@ export async function quoteAction(
       throw Error("Orçamento insuficiente.");
     if (params.duration < shot.duration)
       throw Error("Duração cotada menor que o shot.");
+    const { voiceMediaId, ...request } = input;
+    const voiceSource = await assertNativeSpeechRequest(
+      s,
+      dir,
+      shot,
+      params,
+      voiceMediaId,
+    );
     if (shot.route?.model !== params.model)
       throw Error(
         "Modelo diverge da seleção registrada. Revise provider_selection primeiro.",
       );
     const a: MonetaryPaidAction = {
-      ...input,
+      ...request,
       params,
+      ...(voiceSource ? { voiceSource } : {}),
       kind: "generation",
       id: randomUUID(),
       fingerprint: "",
@@ -1124,7 +1142,7 @@ export async function quoteAction(
     event(
       s,
       "cost_quote",
-      `${a.id}: ${a.amountMinor} ${a.currency} centésimos / ${a.credits} créditos; cotação informada pelo operador`,
+      `${a.id}: ${a.amountMinor} ${a.currency} centésimos / ${a.credits} créditos; cotação informada pelo operador${voiceSource ? `; voz ${voiceSource.path} (${voiceSource.sha256.slice(0, 12)}) declarada pelo operador como ${voiceSource.mediaId}` : ""}`,
     );
     return a;
   });

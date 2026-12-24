@@ -125,6 +125,8 @@ export const stateSchema = z.object({
           source: z.enum(["import", "synthetic", "higgsfield"]),
           jobId: z.string().optional(),
           preparationFingerprint: digest.optional(),
+          derivedFrom: z.string().optional(),
+          speechReview: artifact.optional(),
         }),
       ),
       selected: z.string().optional(),
@@ -199,6 +201,10 @@ export const stateSchema = z.object({
         ]),
         costBasis: z.literal("money").optional(),
         params: z.record(z.string(), z.unknown()),
+        voiceSource: z
+          .object({ mediaId: z.uuid(), path: z.string(), sha256: digest })
+          .strict()
+          .optional(),
         fingerprint: digest,
         amountMinor: money,
         currency: z.string().regex(/^[A-Z]{3}$/),
@@ -234,6 +240,19 @@ export const stateSchema = z.object({
   voicePreviewCosts: z.array(voicePreviewActionSchema).optional(),
   keyframeAuthorization: keyframeAuthorizationSchema.optional(),
   keyframeCosts: z.array(keyframeActionSchema).optional(),
+  covers: z
+    .array(
+      z
+        .object({
+          format: z.enum(["16:9", "9:16", "1:1"]),
+          artifact,
+          by: z.string().min(1),
+          reason: z.string().min(1),
+          at: timestamp,
+        })
+        .strict(),
+    )
+    .optional(),
   vfxArtifacts: z
     .array(
       z

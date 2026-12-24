@@ -606,6 +606,12 @@ export async function verifyArtifacts(
         ) !== take.sha256
       )
         throw Error(`Take selecionado inválido: ${shot.id}`);
+      const review = take.speechReview;
+      if (
+        review &&
+        hash(await readFile(await safePath(dir, review.path))) !== review.sha256
+      )
+        throw Error(`Revisão de fala alterada: ${shot.id}`);
     }
   }
   for (const action of state.preproductionCosts ?? []) {

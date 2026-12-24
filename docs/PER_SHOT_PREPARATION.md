@@ -99,6 +99,30 @@ O comando é somente leitura. Ele mostra features normalizadas, candidatos, mode
 
 Features úteis incluem `camera_motion`, `complex_body_motion`, `image_to_video`, `reference_heavy`, `human_performance`, `dialogue`, `lip_sync_critical`, `voice_clone_required`, `real_person_identity`, `realism_priority`, `facial_performance` e `character_consistency`. A decisão final continua por shot. Antes de uma chamada real, revalide modelo, parâmetros e custo no catálogo Higgsfield MCP.
 
+## Fala nativa (`speech_render: native`)
+
+Alguns modelos criam voz, atuação e boca na mesma geração. Nesse caso não existe vídeo de performance nem de lip sync para aprovar antes. Opte na criação do projeto:
+
+```yaml
+preparation:
+  gates: [identity, text, voice]
+  speech_render: native # padrão: lip_sync
+routing:
+  preferred_model: muse_video_2_0 # opcional; vale para a produção inteira
+```
+
+O que muda em shots com `dialogue`:
+
+- `identity`, `text` e `voice` continuam obrigatórios, e a voz sempre exige `approve-preparation`;
+- `performance` recebe só a direção escrita: `person_id` e `direction`, ou `notes` quando não há pessoa vinculada. Não informe vídeo;
+- `lip_sync` não é pedido antes da geração;
+- a cotação exige só a voz aprovada em `audio_references`, com o mesmo UUID confirmado em `--voice-media` (é uma declaração do operador, gravada com o hash do arquivo local), um modelo com `native_speech: true` e uma fala que caiba no shot. Meça a fala antes de fechar a decupagem;
+- o take entra sem seleção. Depois de ver o vídeo inteiro, preencha `templates/shot-review.yaml` e use `select ... --review qc/ARQUIVO.yaml`. O laudo precisa ter `accept` e `pass` em `voice`, `lipsync`, `brand_names_and_transcription` e, com pessoa vinculada, `identity`.
+
+O modelo usa o áudio como guia e pode mudar o ritmo. A fala final é a do próprio take; não cole o áudio-guia por cima. Se o take vier mais longo que o shot, use `trim-take PROJETO SHOT_ID ARQUIVO --start S` e revise o arquivo cortado; o corte mantém o vínculo com o job e não conta como variação. Shots sem diálogo não pedem voz nesse modo, mas também não aceitam áudio na cotação; com pessoa real, o laudo precisa confirmar em `sound` que ninguém fala. Um shot com captura de performance continua no caminho `lip_sync`. Atenção: `performance.directed: true` conta como captura; declare `performance_capture_required: false` se não houver captura.
+
+O fluxo falado em créditos (`production-quote`) não aceita `native`; use `quote`.
+
 ## Fixtures seguras
 
 - `examples/first-test-mcp-8s.yaml` + `examples/first-test-shotlist.json`: pessoa ficcional, sem fala, uma referência visual, orçamento zero.

@@ -3,8 +3,11 @@ import {
   finalPreparationTakeHash,
   routingShot,
   takePreparationFingerprint,
+  requiresSpeechReview,
+  usesNativeSpeech,
 } from "./preparation.js";
 import { requiresReview } from "./policy.js";
+import { evaluateShotReview } from "./shot-review.js";
 import { readFile, writeFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
@@ -30,7 +33,7 @@ import {
   importArtifact,
   verifyArtifacts,
 } from "./storage.js";
-import { probe, probeAudio } from "../media/ffmpeg.js";
+import { cut, probe, probeAudio, probeImage } from "../media/ffmpeg.js";
 import { variationUsage } from "./costs.js";
 import {
   cancelMutablePreproductionActions,
@@ -231,6 +234,8 @@ export async function completeDocument(
                 ]),
                 path: z.string(),
                 gain: z.number().min(0).max(4).default(1),
+                start: z.number().min(0).max(3600).optional(),
+                duration: z.number().positive().max(3600).optional(),
               }),
             )
             .default([]),
@@ -432,23 +437,14 @@ export async function addTake(
     const info = await probe(source);
     if (!info.width || !info.height || info.duration + 0.05 < shot.duration)
       throw Error("Take sem vídeo ou menor que a duração do shot.");
-    const existing = await readdir(
-      await safePath(dir, `shots/${shot.id}`),
-    ).catch((e) => {
-      if (e.code === "ENOENT") return [];
-      throw e;
-    });
-    const max = Math.max(
-      0,
-      ...existing
-        .map((n) => /^v(\d+)\./.exec(n))
-        .filter(Boolean)
-        .map((m) => Number(m![1])),
-    );
+    if (options.select && requiresSpeechReview(s, shot))
+      throw Error(
+        "Áudio nativo: importe sem seleção, revise o take e use select --review.",
+      );
     const ext = path.extname(source).toLowerCase();
     if (![".mp4", ".mov", ".mkv", ".webm"].includes(ext))
       throw Error("Container de vídeo não suportado.");
-    const file = `v${String(max + 1).padStart(3, "0")}${ext}`;
+    const file = `${await nextTakeName(dir, shot.id)}${ext}`;
     const digest = await importArtifact(
       dir,
       `shots/${shot.id}/${file}`,
@@ -477,6 +473,64 @@ export async function addTake(
         options.reason || "Take importado e selecionado explicitamente",
       );
     event(s, "take_imported", `${shotId}/${file}`);
+    return file;
+  });
+}
+async function nextTakeName(dir: string, shotId: string): Promise<string> {
+  const existing = await readdir(await safePath(dir, `shots/${shotId}`)).catch(
+    (e) => {
+      if (e.code === "ENOENT") return [];
+      throw e;
+    },
+  );
+  const max = Math.max(
+    0,
+    ...existing
+      .map((n) => /^v(\d+)\./.exec(n))
+      .filter(Boolean)
+      .map((m) => Number(m![1])),
+  );
+  return `v${String(max + 1).padStart(3, "0")}`;
+}
+/** Trims a registered take to the shot length as a new version. It keeps the
+ * job and preparation of the original and spends no attempt; review is still due. */
+export async function trimTake(
+  store: Store,
+  id: string,
+  shotId: string,
+  source: string,
+  start: number,
+): Promise<string> {
+  return store.transaction(id, async (s, dir) => {
+    requireStage(s, "generation");
+    const shot = s.shots.find((x) => x.id === shotId);
+    if (!shot) throw Error("Shot não encontrado.");
+    if (!requiresSpeechReview(s, shot))
+      throw Error("Corte de take disponível apenas para áudio nativo.");
+    const original = shot.takes.find((t) => t.file === source);
+    if (!original) throw Error("Take não encontrado.");
+    const input = await safePath(dir, `shots/${shot.id}/${source}`);
+    if (hash(await readFile(input)) !== original.sha256)
+      throw Error("Take alterado.");
+    const file = `${await nextTakeName(dir, shot.id)}.mp4`;
+    const output = await safePath(dir, `shots/${shot.id}/${file}`);
+    await cut(input, output, { start, duration: shot.duration });
+    shot.takes.push({
+      file,
+      sha256: hash(await readFile(output)),
+      at: now(),
+      source: original.source,
+      jobId: original.jobId,
+      derivedFrom: source,
+      ...(original.preparationFingerprint
+        ? { preparationFingerprint: original.preparationFingerprint }
+        : {}),
+    });
+    event(
+      s,
+      "take_trimmed",
+      `${shotId}/${file}: ${source} a partir de ${start} s`,
+    );
     return file;
   });
 }
@@ -512,6 +566,7 @@ export async function selectTake(
   file: string,
   by: string,
   reason: string,
+  reviewFile?: string,
 ): Promise<void> {
   if (!reason.trim() || !by.trim())
     throw Error("Responsável e motivo obrigatórios.");
@@ -527,9 +582,124 @@ export async function selectTake(
         current
     )
       throw Error("Take pertence a outra versão de preparação.");
+    if (requiresSpeechReview(s, shot))
+      await bindSpeechReview(s, dir, shot, file, reviewFile);
     await selectInternal(dir, shot, file, by, reason);
     event(s, "take_selected", `${shotId}/${file}: ${reason}`);
   });
+}
+/** Natively generated speech is only known after generation, so a person must
+ * accept words, voice, lips and identity before the take can be selected. */
+async function bindSpeechReview(
+  s: ProjectState,
+  dir: string,
+  shot: Shot,
+  file: string,
+  reviewFile: string | undefined,
+): Promise<void> {
+  const take = shot.takes.find((t) => t.file === file);
+  if (!take) throw Error("Take não encontrado.");
+  if (!reviewFile)
+    throw Error("Áudio nativo exige --review com o laudo aceito deste take.");
+  const result = await evaluateShotReview(s, dir, shot.id, reviewFile);
+  if (!result.valid || !result.ready || !result.review)
+    throw Error(`Laudo de fala inválido: ${result.issues.join("; ")}`);
+  if (result.review.take !== `shots/${shot.id}/${file}`)
+    throw Error("Laudo pertence a outro take.");
+  if (result.review.decision !== "accept")
+    throw Error("Laudo de fala não aceitou o take.");
+  const { checks } = result.review;
+  const spoken = usesNativeSpeech(s, routingShot(s, shot));
+  // The cut uses shot.duration, so words after it would vanish once approved.
+  if (spoken) {
+    const { duration } = await probe(
+      await safePath(dir, `shots/${shot.id}/${file}`),
+    );
+    if (duration > shot.duration + 0.1)
+      throw Error(
+        `Take de ${duration.toFixed(2)} s passa do shot de ${shot.duration} s e seria cortado; use trim-take e revise o arquivo cortado.`,
+      );
+  }
+  const pending = [
+    ...(spoken
+      ? (["voice", "lipsync", "brand_names_and_transcription"] as const)
+      : // A shot planned as silent still needs its sound heard: no speech at all.
+        (["sound"] as const)),
+    ...(routingShot(s, shot).person_id ? (["identity"] as const) : []),
+  ].filter((check) => checks[check] !== "pass");
+  if (pending.length)
+    throw Error(`O laudo exige pass em: ${pending.join(", ")}.`);
+  take.speechReview = await saveArtifact(
+    dir,
+    "generation",
+    // The parsed review, not a second read of the file: what was checked is
+    // exactly what gets recorded.
+    JSON.stringify(result.review, null, 2),
+    "json",
+    result.review.reviewer,
+    s.config.demo,
+    "manifest",
+  );
+}
+export async function assertSpeechReviewed(
+  s: ProjectState,
+  dir: string,
+  shot: Shot,
+): Promise<void> {
+  if (!requiresSpeechReview(s, shot)) return;
+  const review = shot.takes.find((t) => t.file === shot.selected)?.speechReview;
+  if (!review) throw Error(`${shot.id}: take sem revisão de fala.`);
+  if (hash(await readFile(await safePath(dir, review.path))) !== review.sha256)
+    throw Error(`${shot.id}: revisão de fala alterada.`);
+}
+export async function setCover(
+  store: Store,
+  id: string,
+  input: { format: string; source: string; by: string; reason: string },
+): Promise<void> {
+  if (!input.by.trim() || !input.reason.trim())
+    throw Error("Responsável e motivo obrigatórios.");
+  await store.transaction(id, async (s, dir) => {
+    const format = s.config.formats.find((f) => f === input.format);
+    if (!format) throw Error("Formato não previsto no projeto.");
+    if (!["pending", "working"].includes(s.stages.master.status))
+      throw Error("Revise o master antes de trocar a capa.");
+    const ext = path.extname(input.source).slice(1).toLowerCase();
+    if (!["png", "jpg", "jpeg"].includes(ext))
+      throw Error("Capa exige imagem PNG ou JPG.");
+    const artifact = await saveArtifact(
+      dir,
+      "master",
+      await readFile(input.source),
+      ext,
+      input.by,
+      s.config.demo,
+      "media",
+    );
+    const { width, height } = await probeImage(
+      await safePath(dir, artifact.path),
+    );
+    const [w, h] = format.split(":").map(Number) as [number, number];
+    if (Math.abs(width / height / (w / h) - 1) > 0.01)
+      throw Error(`Capa ${width}x${height} não tem a proporção ${format}.`);
+    s.covers = [
+      ...(s.covers ?? []).filter((c) => c.format !== format),
+      { format, artifact, by: input.by, reason: input.reason, at: now() },
+    ];
+    event(s, "cover_set", `${format}: ${input.by}; ${input.reason}`);
+  });
+}
+export async function coverFor(
+  s: ProjectState,
+  dir: string,
+  format: string,
+): Promise<string | undefined> {
+  const cover = s.covers?.find((c) => c.format === format)?.artifact;
+  if (!cover) return undefined;
+  const file = await safePath(dir, cover.path);
+  if (hash(await readFile(file)) !== cover.sha256)
+    throw Error("Capa alterada fora do histórico; registre novamente.");
+  return file;
 }
 export async function setShotOptions(
   store: Store,

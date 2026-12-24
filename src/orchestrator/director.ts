@@ -1,7 +1,7 @@
 import {
   assertPrepared,
   preparationIssues,
-  routingShot,
+  routeShot,
   takePreparationFingerprint,
 } from "../core/preparation.js";
 import { productionPolicy } from "../core/policy.js";
@@ -19,13 +19,17 @@ import {
   exclusiveWrite,
   statusText,
 } from "../core/storage.js";
-import { currentStage, finishStage } from "../core/workflow.js";
+import {
+  assertSpeechReviewed,
+  coverFor,
+  currentStage,
+  finishStage,
+} from "../core/workflow.js";
 import { taskPacket } from "../agents/runtime.js";
 import { roughCut, master, probe } from "../media/ffmpeg.js";
 import { autoColor } from "../media/color.js";
 import { mixAudioLayers } from "../media/audio.js";
 import { exportEdl } from "../media/timeline.js";
-import { chooseShotModel } from "../providers/router.js";
 import type { Artifact, ProjectConfig, Stage } from "../core/schema.js";
 import { hasPendingPreproductionDispatch } from "../core/preproduction-costs.js";
 import { hasPendingKeyframeDispatch } from "../core/keyframe-costs.js";
@@ -121,7 +125,7 @@ export class Director {
         });
         if (stage === "provider_selection") {
           for (const shot of s.shots) {
-            const route = await chooseShotModel(routingShot(s, shot));
+            const route = await routeShot(s, shot);
             shot.route = route;
           }
           finishStage(
@@ -168,6 +172,7 @@ export class Director {
                   ?.preparationFingerprint !== binding
               )
                 throw Error("Take selecionado com preparação desatualizada.");
+              await assertSpeechReviewed(s, dir, shot);
             }
           }
           if (!s.shots.length || s.shots.some((x) => !x.selected)) {
@@ -338,7 +343,14 @@ export class Director {
           if (sound) {
             const spec = JSON.parse(
               await readFile(await safePath(dir, sound.path), "utf8"),
-            ) as { layers: Array<{ path: string; gain: number }> };
+            ) as {
+              layers: Array<{
+                path: string;
+                gain: number;
+                start?: number;
+                duration?: number;
+              }>;
+            };
             if (spec.layers.length) {
               audioPath = await safePath(dir, `audio/mix_${randomUUID()}.wav`);
               const rough = s.stages.rough_cut.artifacts.find(
@@ -350,6 +362,8 @@ export class Director {
                   spec.layers.map(async (x) => ({
                     path: await safePath(dir, x.path),
                     gain: x.gain,
+                    start: x.start,
+                    duration: x.duration,
                   })),
                 )),
               ];
@@ -374,6 +388,7 @@ export class Director {
                       )
                     : productionPolicy(s.config).masterHeight,
                 audioPath,
+                coverPath: await coverFor(s, dir, format),
               },
             );
             const info = await probe(await safePath(dir, rel));

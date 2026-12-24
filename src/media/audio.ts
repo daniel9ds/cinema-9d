@@ -85,8 +85,9 @@ export async function mixAudioLayers(
     throw new Error("targetLufs must be from -70 to -5");
   }
   filters.push(
-    `${inputs}amix=inputs=${layers.length}:duration=longest:dropout_transition=0` +
-      `${normalize ? `,loudnorm=I=${targetLufs}:TP=-1.5:LRA=11` : ""}[mixed]`,
+    `${inputs}amix=inputs=${layers.length}:duration=longest:dropout_transition=0:normalize=0,` +
+      // normalize=0 keeps each layer at its own gain when others start or end.
+      `${normalize ? `loudnorm=I=${targetLufs}:TP=-1.5:LRA=11` : "alimiter=limit=0.84:level=false:latency=1"}[mixed]`,
   );
 
   await renderToNewFile(output, (temporary) => [

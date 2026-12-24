@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
+import type { ProjectState } from "./schema.js";
 import { hash, safePath, type Store } from "./storage.js";
 
 const CHECKS = [
@@ -133,7 +134,21 @@ export async function checkShotReview(
   shotId: string,
   relativeFile: string,
 ): Promise<ShotReviewDiagnostic> {
-  const directory = await store.dir(project);
+  return evaluateShotReview(
+    await store.load(project),
+    await store.dir(project),
+    shotId,
+    relativeFile,
+  );
+}
+
+/** Same check over an already loaded state, usable inside a transaction. */
+export async function evaluateShotReview(
+  state: ProjectState,
+  directory: string,
+  shotId: string,
+  relativeFile: string,
+): Promise<ShotReviewDiagnostic> {
   // Deliberately outside the diagnostic catch: unsafe input paths are rejected.
   const reviewPath = await safePath(directory, relativeFile);
   const issues: string[] = [];
@@ -163,7 +178,6 @@ export async function checkShotReview(
     };
 
   const review = parsed.data;
-  const state = await store.load(project);
   if (review.shot !== shotId)
     issues.push("O campo shot não corresponde ao shot solicitado.");
   const shot = state.shots.find((candidate) => candidate.id === shotId);

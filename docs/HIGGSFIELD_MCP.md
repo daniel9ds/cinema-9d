@@ -10,6 +10,7 @@ consultado em modo somente leitura e confirmou, entre outros, estes IDs:
 | `cinematic_studio_3_0` | 4–15 s | auto, 21:9, 16:9, 4:3, 1:1, 3:4, 9:16 |
 | `seedance_2_0` | 4–15 s | auto, 16:9, 9:16, 4:3, 3:4, 1:1, 21:9 |
 | `kling3_0` | 3–15 s | 16:9, 9:16, 1:1 |
+| `muse_video_2_0` | 4–30 s | 16:9, 9:16, 4:3, 3:4, 1:1, 21:9 |
 
 Soul/Soul ID é tratado como estratégia de referência de identidade. Ele não é
 roteado como modelo de geração de vídeo.
@@ -68,6 +69,10 @@ cada shot separadamente:
 - câmera controlada, comercial, produto e macro favorecem Cinema Studio;
 - movimento e ação complexa favorecem Seedance;
 - transformação e vídeo de referência favorecem Kling;
+- planos de 15 a 30 s, `budget_priority` sem necessidade técnica mais forte e fala
+  nativa usam Muse Video 2 (720p, áudio sempre ligado);
+- `routing.preferred_model` no projeto fixa um modelo para todos os shots e falha
+  se algum shot for incompatível;
 - continuidade de personagem usa um modelo de vídeo com Soul ID ou referências
   aprovadas, sem tratar Soul como gerador de vídeo.
 
@@ -280,7 +285,11 @@ Erros que bloqueiam o despacho incluem:
 - parâmetros são clonados e congelados profundamente;
 - o guard autoriza exatamente o snapshot enviado;
 - cada guard e pacote preparado são de uso único por instância;
-- nomes MCP com prefixo `mcp__codex_apps__` são resolvidos;
+- nomes MCP com prefixo `mcp__codex_apps__` são resolvidos, assim como os nomes
+  atuais `mcp__higgsfield__generate_video`, `models_explore` e
+  `estimate_video_cost`; duas ferramentas de geração ao mesmo tempo são recusadas;
+- o job é lido do resultado estruturado ou do recibo em texto; recibo ambíguo fica
+  `unknown` para conciliação;
 - respostas `structuredContent` e `content.text` são decodificadas;
 - mocks de teste registram chamadas sem acessar rede;
 - providers futuros falham com `NOT_CONFIGURED`.

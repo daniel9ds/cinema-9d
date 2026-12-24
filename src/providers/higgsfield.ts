@@ -5,7 +5,7 @@ import {
   PaidActionAuthorizationError,
   SubmissionAlreadyAttemptedError,
 } from "./errors.js";
-import { canonicalMcpToolName, McpBridge } from "./mcp-bridge.js";
+import { matchingMcpTools, McpBridge } from "./mcp-bridge.js";
 import type {
   HiggsfieldModel,
   HiggsfieldVideoParams,
@@ -20,6 +20,7 @@ import type {
 const GENERATE_VIDEO = "higgsfield_generate_video" as const;
 const MODELS_SEARCH = "higgsfield_models_search";
 const MODELS_GET = "higgsfield_models_get";
+const ESTIMATE_VIDEO = "higgsfield_estimate_video_cost";
 const KNOWN_TOOLS = [GENERATE_VIDEO, MODELS_SEARCH, MODELS_GET];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -122,20 +123,25 @@ export class HiggsfieldProvider {
 
   async detect(): Promise<ProviderDetection> {
     const tools = await this.bridge.tools();
-    const canonical = tools.map(canonicalMcpToolName);
-    const discoveredTools = KNOWN_TOOLS.filter((tool) =>
-      canonical.includes(tool),
+    const discoveredTools = KNOWN_TOOLS.filter(
+      (tool) => matchingMcpTools(tool, tools).length > 0,
     );
     const missingTools = KNOWN_TOOLS.filter(
-      (tool) => !canonical.includes(tool),
+      (tool) => !discoveredTools.includes(tool),
     );
     return {
       provider: this.name,
       available: discoveredTools.length > 0,
-      generationReady: canonical.includes(GENERATE_VIDEO),
+      // Two generation tools would be ambiguous, so neither is ready.
+      generationReady: matchingMcpTools(GENERATE_VIDEO, tools).length === 1,
       discoveredTools,
       missingTools,
     };
+  }
+
+  /** Fails before any reservation when the paid tool is missing or ambiguous. */
+  async assertGenerationTool(): Promise<void> {
+    await this.bridge.resolve(GENERATE_VIDEO);
   }
 
   async listModels(query = "video", limit = 20): Promise<HiggsfieldModel[]> {
@@ -178,6 +184,22 @@ export class HiggsfieldProvider {
     options: PrepareVideoOptions = {},
   ): Promise<VideoCostEstimate> {
     validateParams(params, options);
+    const tools = await this.bridge.tools();
+    if (matchingMcpTools(ESTIMATE_VIDEO, tools).length) {
+      const quote = await this.bridge.call(ESTIMATE_VIDEO, {
+        params: cloneParams(params),
+      });
+      const cost = isRecord(quote) && isRecord(quote.cost) ? quote.cost : {};
+      const credits = cost.credits_exact ?? cost.credits;
+      return typeof credits === "number" &&
+        Number.isFinite(credits) &&
+        credits >= 0
+        ? { known: true, credits }
+        : {
+            known: false,
+            reason: "A cotacao do provider nao informou creditos.",
+          };
+    }
     const model = await this.getModel(params.model);
     if (
       !model ||

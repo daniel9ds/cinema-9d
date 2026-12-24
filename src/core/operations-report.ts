@@ -10,8 +10,7 @@ import { isProductionCreditAction } from "./production-costs.schema.js";
 import { keyframeCreditLimit } from "./keyframe-costs.schema.js";
 import { Store, verifyArtifacts } from "./storage.js";
 import { currentStage } from "./workflow.js";
-import { preparationIssues, routingShot } from "./preparation.js";
-import { chooseShotModel } from "../providers/model-router.js";
+import { preparationIssues, routeShot } from "./preparation.js";
 
 const pendingStatuses = new Set(["reserved", "submitted", "unknown"]);
 const executedStatuses = new Set([
@@ -349,8 +348,15 @@ async function shotPreflight(
   } catch (error) {
     issues.push(error instanceof Error ? error.message : String(error));
   }
-  const route = await chooseShotModel(routingShot(state, shot));
-  if (shot.route) {
+  let route: Awaited<ReturnType<typeof routeShot>> | undefined;
+  try {
+    route = await routeShot(state, shot);
+  } catch (error) {
+    issues.push(
+      `route: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  if (route && shot.route) {
     const available = [route, ...route.alternatives].some(
       (candidate) =>
         candidate.provider === shot.route?.provider &&
@@ -365,7 +371,7 @@ async function shotPreflight(
     shotId: shot.id,
     ready: issues.length === 0,
     blockers: issues,
-    route: { provider: route.provider, model: route.model },
+    route: route ? { provider: route.provider, model: route.model } : null,
   };
 }
 

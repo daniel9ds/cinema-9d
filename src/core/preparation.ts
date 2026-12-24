@@ -14,6 +14,7 @@ import {
   STAGES,
   type PreparationStep,
   type PreparationRecord,
+  type VoiceSource,
   type ProjectState,
   type Shot,
   type Artifact,
@@ -28,8 +29,11 @@ import {
   now,
 } from "./storage.js";
 import {
-  inferShotFeatures,
+  choosePreferredModel,
   chooseShotModel,
+  findModel,
+  inferShotFeatures,
+  type ModelChoice,
 } from "../providers/model-router.js";
 import {
   lipSyncRequestSchema,
@@ -45,7 +49,7 @@ export function routingShot(s: ProjectState, shot: Shot): Shot {
   const person = s.people?.find(
     (p) => p.profile.id === shot.person_id,
   )?.profile;
-  return {
+  const routed: Shot = {
     ...shot,
     ...(person
       ? {
@@ -57,6 +61,120 @@ export function routingShot(s: ProjectState, shot: Shot): Shot {
       ? {}
       : { voice_profile_id: person.voice_profile_id }),
   };
+  return usesNativeSpeech(s, routed) &&
+    !routed.features.includes("native_speech")
+    ? { ...routed, features: [...routed.features, "native_speech"] }
+    : routed;
+}
+/** Explicit features count as speech; a voice profile inherited from the person
+ * does not, or every silent shot of that person would need an approved voice. */
+function hasSpokenLine(shot: Shot): boolean {
+  const { features } = inferShotFeatures(shot);
+  const declared = inferShotFeatures({ features: shot.features }).features;
+  return (
+    features.includes("dialogue") ||
+    features.includes("lip_sync_critical") ||
+    declared.includes("voice_clone_required") ||
+    declared.includes("native_speech")
+  );
+}
+/** Native speech: the model renders voice, performance and lips in one pass,
+ * so review happens on the take. Performance capture keeps the lip-sync path. */
+export function usesNativeSpeech(s: ProjectState, shot: Shot): boolean {
+  return (
+    s.config.preparation?.speech_render === "native" &&
+    hasSpokenLine(shot) &&
+    !inferShotFeatures(shot).performance_capture_required
+  );
+}
+export async function routeShot(
+  s: ProjectState,
+  shot: Shot,
+): Promise<ModelChoice> {
+  const routed = routingShot(s, shot);
+  const preferred = s.config.routing?.preferred_model;
+  const choice = preferred
+    ? await choosePreferredModel(routed, preferred, s.config.formats)
+    : await chooseShotModel(routed);
+  if (usesNativeSpeech(s, routed)) await assertNativeSpeechModel(choice.model);
+  return choice;
+}
+async function assertNativeSpeechModel(model: string) {
+  const found = await findModel(model);
+  if (found?.model.native_speech !== true)
+    throw Error(
+      `Modelo ${model} não gera fala nativa; use speech_render lip_sync ou outro modelo.`,
+    );
+  return found.model;
+}
+/** Generated audio can put words in a real person's mouth even in a shot
+ * planned as silent, so those takes are reviewed as well. */
+export function requiresSpeechReview(s: ProjectState, shot: Shot): boolean {
+  if (s.config.preparation?.speech_render !== "native") return false;
+  const routed = routingShot(s, shot);
+  return (
+    usesNativeSpeech(s, routed) ||
+    (routed.real_person_identity === true && !hasSpokenLine(routed))
+  );
+}
+/** Local checks that must pass before paying in a native-speech production.
+ * Returns the approved voice bound to the remote media declared by the operator. */
+export async function assertNativeSpeechRequest(
+  s: ProjectState,
+  dir: string,
+  shot: Shot,
+  params: {
+    model: string;
+    duration: number;
+    medias?: Array<{ role: string; value: string }>;
+  },
+  voiceMediaId?: string,
+): Promise<VoiceSource | undefined> {
+  if (s.config.preparation?.speech_render !== "native") return undefined;
+  const routed = routingShot(s, shot);
+  const audio = (params.medias ?? []).filter((media) =>
+    ["audio", "audio_references"].includes(media.role),
+  );
+  if (!usesNativeSpeech(s, routed)) {
+    if (audio.length && !hasSpokenLine(routed))
+      throw Error(
+        "Shot sem fala não aceita áudio; registre o diálogo e aprove texto e voz.",
+      );
+    return undefined;
+  }
+  const model = await assertNativeSpeechModel(params.model);
+  if (audio.length !== 1 || audio[0]!.role !== "audio_references")
+    throw Error(
+      "Fala nativa exige somente a voz aprovada em audio_references.",
+    );
+  if (!voiceMediaId || audio[0]!.value !== voiceMediaId)
+    throw Error(
+      "Confirme com --voice-media o UUID do envio da voz aprovada; ele precisa ser o de audio_references.",
+    );
+  const voice = latest(s, shot.id, "voice")?.dependencies[0];
+  if (!voice) throw Error("Áudio da voz aprovada ausente.");
+  const reused = s.costs.find(
+    (action) =>
+      "voiceSource" in action &&
+      action.voiceSource?.mediaId === voiceMediaId &&
+      action.voiceSource.sha256 !== voice.sha256,
+  );
+  if (reused)
+    throw Error(
+      "Esse UUID já foi declarado para outro arquivo de voz; envie a voz aprovada atual.",
+    );
+  const { duration } = await probeAudio(await safePath(dir, voice.path));
+  const max = model.constraints?.duration_seconds?.max ?? 30;
+  if (duration > max)
+    throw Error(
+      `A fala tem ${duration.toFixed(2)} s e o modelo aceita até ${max} s; divida o shot.`,
+    );
+  const available = Math.min(shot.duration, params.duration);
+  if (duration > available)
+    throw Error(
+      `A fala tem ${duration.toFixed(2)} s e não cabe em ${available} s; revise a decupagem para ${Math.min(max, Math.ceil(duration) + 1)} s.`,
+    );
+  return { mediaId: voiceMediaId, path: voice.path, sha256: voice.sha256 };
 }
 function stepOrder(s: ProjectState): readonly PreparationStep[] {
   return s.config.preparation?.speech_order === "video_first"
@@ -88,15 +206,18 @@ export function requiredPreparations(
     shot.person_id
   )
     needed.add("identity");
+  const native = usesNativeSpeech(s, shot);
   const speech =
-    features.has("dialogue") ||
-    features.has("voice_clone_required") ||
-    features.has("lip_sync_critical");
+    s.config.preparation?.speech_render === "native"
+      ? hasSpokenLine(shot)
+      : features.has("dialogue") ||
+        features.has("voice_clone_required") ||
+        features.has("lip_sync_critical");
   if (speech) {
     needed.add("text");
     needed.add("voice");
     needed.add("performance");
-    needed.add("lip_sync");
+    if (!native) needed.add("lip_sync");
   }
   if (
     features.has("human_performance") ||
@@ -130,6 +251,7 @@ function needsApproval(
 ): boolean {
   return (
     step === "text" ||
+    (step === "voice" && usesNativeSpeech(s, routingShot(s, shot))) ||
     !!s.config.preparation?.gates.includes(step) ||
     (step === "identity" &&
       routingShot(s, shot).real_person_identity === true &&
@@ -252,6 +374,8 @@ export async function preparationIssues(
   }
   if (
     inferShotFeatures(shot).features.includes("voice_clone_required") &&
+    (s.config.preparation?.speech_render !== "native" ||
+      required.includes("voice")) &&
     (!through || ["voice", "performance", "lip_sync"].includes(through))
   ) {
     const voice = s.voice_profiles?.find(
@@ -440,7 +564,7 @@ export async function registerPerson(
     for (const shot of s.shots.filter(
       (x) => affected.includes(x.id) && x.route,
     )) {
-      const updated = await chooseShotModel(routingShot(s, shot));
+      const updated = await routeShot(s, shot);
       if (
         shot.route?.model !== updated.model ||
         JSON.stringify(shot.route?.features) !==
@@ -499,6 +623,17 @@ const mediaEvidence = z
     quality_status: z.enum(["pending", "passed", "failed"]).optional(),
   })
   .strict();
+/** Native speech has no performance video yet: only the written direction. */
+const nativeDirection = z
+  .object({
+    person_id: z.string().optional(),
+    direction: performanceSchema.optional(),
+    notes: z.string().trim().min(10).max(4_000).optional(),
+  })
+  .strict()
+  .refine((value) => value.direction || value.notes, {
+    message: "Informe direction ou notes com a direção escrita.",
+  });
 export async function completePreparation(
   store: Store,
   id: string,
@@ -551,7 +686,19 @@ export async function completePreparation(
         throw Error("Referências de identidade ausentes.");
       dependencies.push(person.artifact, ...person.references);
     }
-    if (["voice", "performance"].includes(step)) {
+    const native = usesNativeSpeech(s, routingShot(s, shot));
+    if (step === "performance" && native) {
+      const written = nativeDirection.parse(parse(raw.toString()));
+      const personId = routingShot(s, shot).person_id;
+      if (
+        personId &&
+        (written.person_id !== personId ||
+          written.direction?.person_id !== personId)
+      )
+        throw Error("Direção de performance da pessoa é obrigatória.");
+      if (written.direction?.shot_id && written.direction.shot_id !== shot.id)
+        throw Error("Direção de performance pertence a outro shot.");
+    } else if (["voice", "performance"].includes(step)) {
       const evidence = mediaEvidence.parse(parse(raw.toString()));
       if (evidence.quality_status && evidence.quality_status !== "passed")
         throw Error("Qualidade da preparação precisa estar passed.");
